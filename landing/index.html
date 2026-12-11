@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Полка — оценки фильмов, сериалов, аниме и игр</title>
+<meta name="description" content="Полка — пет-проект полного цикла: Nuxt 4 + Bun/Hono + MongoDB. Интеграции с TMDB, RAWG, Steam, Кинопоиском, Shikimori, DeepL и другими, вход через Google, Discord, Steam и Telegram, ИИ на Groq, свой поиск, прод в Docker.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Полка — оценки фильмов, сериалов, аниме и игр">
+<meta property="og:description" content="Пет-проект полного цикла: Nuxt 4, Bun/Hono, MongoDB, внешние API и свой прод.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #0e0d14; --section: #13131c; --card: #1d1925; --elev: #292431;
+    --line: #393442; --primary: #6336d8; --primary-h: #7547e8;
+    --text: #f1eff6; --muted: #a19dab; --subtle: #6f6a7a;
+    --ok: #3ccf4e; --warn: #f5b731;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+    background: var(--page); color: var(--text); line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { width: min(72rem, 100% - 2.5rem); margin-inline: auto; }
+  section { padding: 5rem 0; }
+  h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); font-weight: 800; margin-bottom: .75rem; }
+  .lead { color: var(--muted); max-width: 42rem; font-size: 1.05rem; }
+  .eyebrow { color: var(--primary-h); font-weight: 700; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; margin-bottom: .75rem; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); background: rgba(14,13,20,.8); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 3.75rem; gap: 1rem; }
+  .logo { font-weight: 800; font-size: 1.15rem; text-decoration: none; display: flex; align-items: center; gap: .5rem; }
+  .logo img { width: 1.6rem; height: 1.6rem; }
+  nav ul { display: flex; gap: 1.5rem; list-style: none; padding: 0; font-size: .9rem; color: var(--muted); }
+  nav ul a { text-decoration: none; } nav ul a:hover { color: var(--text); }
+  nav ul { white-space: nowrap; }
+  @media (max-width: 960px) { nav ul { display: none; } }
+
+  .btn { display: inline-flex; align-items: center; gap: .5rem; padding: .8rem 1.4rem; border-radius: .8rem; font-weight: 600; text-decoration: none; border: 1px solid transparent; transition: .15s; font-size: .95rem; }
+  .btn-primary { background: var(--primary); } .btn-primary:hover { background: var(--primary-h); }
+  .btn-ghost { border-color: var(--line); } .btn-ghost:hover { background: var(--card); }
+
+  nav .btn { padding: .45rem .95rem; font-size: .85rem; border-radius: .65rem; }
+
+  /* hero */
+  .hero { padding: 5.5rem 0 4rem; background: radial-gradient(60rem 28rem at 70% -10%, rgba(99,54,216,.35), transparent 70%); }
+  .hero-grid { display: grid; gap: 3rem; grid-template-columns: 1.1fr .9fr; align-items: center; }
+  @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+  h1 { font-size: clamp(2.2rem, 5.5vw, 3.8rem); font-weight: 800; margin-bottom: 1.25rem; }
+  h1 em { font-style: normal; color: var(--primary-h); }
+  .hero .lead { margin-bottom: 2rem; }
+  .cta { display: flex; flex-wrap: wrap; gap: .75rem; }
+  .pills { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 2rem; }
+  .pill { font-size: .78rem; padding: .3rem .75rem; border-radius: 99px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin-top: -1rem; }
+  .stat { background: var(--section); border: 1px solid var(--line); border-radius: 1rem; padding: 1.4rem; }
+  .stat b { display: block; font-size: 2rem; font-weight: 800; color: var(--primary-h); }
+  .stat span { color: var(--muted); font-size: .88rem; }
+
+  /* cards */
+  .alt { background: var(--section); border-block: 1px solid var(--line); }
+  .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); margin-top: 2.5rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1.5rem; }
+  .card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: .5rem; }
+  .card p { color: var(--muted); font-size: .92rem; }
+  .card .ico { font-size: 1.5rem; margin-bottom: .75rem; display: block; }
+  .card code, .lead code { font-size: .82rem; background: var(--elev); padding: .1rem .4rem; border-radius: .3rem; color: #cfc5f5; }
+
+  /* integrations */
+  .int { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); margin-top: 2.5rem; }
+  .int div { display: flex; flex-direction: column; gap: .25rem; background: var(--card); border: 1px solid var(--line); border-radius: .9rem; padding: 1.1rem 1.25rem; }
+  .int b { font-size: 1rem; } .int span { color: var(--muted); font-size: .86rem; }
+  .int em { font-style: normal; font-size: .72rem; color: var(--ok); font-weight: 600; }
+
+  /* decisions */
+  .dec { margin-top: 2.5rem; display: grid; gap: 1rem; }
+  .dec article { display: grid; grid-template-columns: 3rem 1fr; gap: 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1.5rem; }
+  .dec .n { font-size: 1.6rem; font-weight: 800; color: var(--primary-h); }
+  .dec h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: .4rem; }
+  .dec p { color: var(--muted); font-size: .93rem; }
+  .dec p + p { margin-top: .4rem; }
+  .dec b { color: var(--text); font-weight: 600; }
+
+  /* stack */
+  .stack { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); margin-top: 2.5rem; }
+  .stack ul { list-style: none; padding: 0; color: var(--muted); font-size: .92rem; }
+  .stack li { padding: .35rem 0; border-top: 1px solid var(--line); } .stack li:first-child { border-top: 0; }
+
+  .final { text-align: center; background: radial-gradient(40rem 18rem at 50% 100%, rgba(99,54,216,.35), transparent 70%); }
+  .final .lead { margin: 0 auto 2rem; }
+  .final .cta { justify-content: center; }
+  @media (max-width: 520px) { .dec article { grid-template-columns: 1fr; gap: .25rem; } section { padding: 3.5rem 0; } }
+
+  /* hero aurora, same idea as the site's home page */
+  .hero { position: relative; overflow: hidden; }
+  .hero::before { content: ""; position: absolute; width: 38rem; height: 38rem; right: -8rem; top: -12rem; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(117,71,232,.35), transparent); animation: aurora 11s ease-in-out infinite alternate; pointer-events: none; }
+  .hero .wrap { position: relative; }
+  @keyframes aurora { from { transform: translate3d(-5%,-3%,0) scale(1); } to { transform: translate3d(-12%,10%,0) scale(1.15); } }
+  .hero-grid > * { animation: rise .9s cubic-bezier(.2,.7,.2,1) backwards; }
+  .hero-grid > :nth-child(2) { animation-delay: .15s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(1.4rem); filter: blur(5px); } }
+
+  @media (max-width: 520px) {
+    .hero { padding: 2.5rem 0 3rem; }
+    .stats { grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .stat { padding: 1rem; }
+    .stat b { font-size: 1.5rem; }
+    .stat span { font-size: .8rem; }
+  }
+
+  /* scroll reveal */
+  .js .reveal { opacity: 0; transform: translateY(1.2rem); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+  .js .reveal.in { opacity: 1; transform: none; }
+
+  /* product recordings */
+  .screen { margin: 0; background: var(--section); border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; box-shadow: 0 1.5rem 3.5rem rgba(0,0,0,.45); min-width: 0; }
+  .screen .dots { display: flex; align-items: center; gap: .35rem; padding: .55rem .8rem; border-bottom: 1px solid var(--line); }
+  .screen .dots i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--line); }
+  .screen .dots span { margin-left: .6rem; font-size: .72rem; color: var(--subtle); }
+  .screen video { display: block; width: 100%; aspect-ratio: 16 / 10; cursor: zoom-in; background: var(--page); }
+  .shots { display: grid; gap: 4rem; margin-top: 3rem; }
+  .shot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2.5rem; align-items: center; }
+  .shot:nth-child(even) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .shot:nth-child(even) > div { order: 2; }
+  .shot h3 { font-size: 1.4rem; font-weight: 800; margin-bottom: .6rem; }
+  .shot p { color: var(--muted); }
+  @media (max-width: 800px) { .shot, .shot:nth-child(even) { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .shot:nth-child(even) > div { order: 0; } .shots { gap: 2.5rem; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .js .reveal { opacity: 1; transform: none; }
+  }
+
+  /* sign-in screenshot */
+  .login { display: grid; grid-template-columns: 1fr minmax(0, 19rem); gap: 2.5rem; align-items: center; margin-top: 3rem; }
+  .login h3 { font-size: 1.4rem; font-weight: 800; margin-bottom: .6rem; }
+  .login p { color: var(--muted); max-width: 30rem; }
+  .login img { display: block; width: 100%; height: auto; border-radius: 1rem; border: 1px solid var(--line); box-shadow: 0 1.5rem 3.5rem rgba(0,0,0,.45); }
+  @media (max-width: 700px) { .login { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; } .login img { max-width: 19rem; margin-inline: auto; } }
+
+  /* proxy flow */
+  .flow { display: flex; align-items: stretch; gap: .5rem; margin-top: 2.5rem; flex-wrap: wrap; justify-content: center; }
+  .node { flex: 1 1 11rem; max-width: 14rem; background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .2rem; text-align: center; }
+  #architecture .node { flex-basis: 9rem; }
+  .node.hl { border-color: var(--primary); box-shadow: 0 0 2rem rgba(99,54,216,.25); }
+  .node small { color: var(--primary-h); font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .node b { font-size: 1.05rem; } .node span { color: var(--muted); font-size: .8rem; }
+  .arr { align-self: center; color: var(--primary-h); font-size: 1.4rem; font-weight: 700; text-align: center; line-height: 1.1; }
+  .arr small { font-size: .65rem; color: var(--muted); font-weight: 600; }
+  @media (max-width: 900px) { .arr { flex-basis: 100%; transform: rotate(90deg); height: 1.5rem; } .arr.tun small { display: none; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#"><img src="favicon.svg" alt="" width="26" height="26">Полка</a>
+    <ul>
+      <li><a href="#tour">Как выглядит</a></li>
+      <li><a href="#what">О проекте</a></li>
+      <li><a href="#integrations">Интеграции</a></li>
+      <li><a href="#architecture">Архитектура</a></li>
+      <li><a href="#proxy">Прокси</a></li>
+      <li><a href="#decisions">Решения</a></li>
+      <li><a href="#stack">Стек</a></li>
+    </ul>
+    <a class="btn btn-primary" href="https://nashapolka.ru" target="_blank" rel="noopener">Открыть сайт</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Пет-проект полного цикла</p>
+      <h1>Оценки фильмов, сериалов, аниме и игр — <em>в одном месте</em></h1>
+      <p class="lead">«Полка» — сервис, где можно найти тайтл, поставить оценку от 1 до 10, собрать списки и папки, написать обзор и посмотреть, что смотрят друзья. Проект полного цикла: интерфейс, API, интеграции, инфраструктура и выкладка на продакшен.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://nashapolka.ru" target="_blank" rel="noopener">Посмотреть вживую →</a>
+        <a class="btn btn-ghost" href="#decisions">Что решено</a>
+      </div>
+      <div class="pills">
+        <span class="pill">Nuxt 4 · Vue 3</span><span class="pill">Bun · Hono</span><span class="pill">MongoDB</span><span class="pill">Docker · Caddy</span>
+      </div>
+    </div>
+    <figure class="screen"><div class="dots"><i></i><i></i><i></i><span>nashapolka.ru</span></div><video src="media/search.mp4" poster="media/search.jpg" muted loop playsinline preload="none" aria-label="Запись: поиск фильма и переход на его страницу"></video></figure>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><b>4 вида</b><span>фильмы, сериалы, аниме, игры — в одной ленте и одном поиске</span></div>
+    <div class="stat"><b>8</b><span>внешних источников данных; сбой второстепенного не ломает страницу</span></div>
+    <div class="stat"><b>600+</b><span>тестов бэкенда на реальной MongoDB, плюс Vitest и Playwright</span></div>
+    <div class="stat"><b>320 → 4K</b><span>адаптив: от узкого телефона до 4K-монитора</span></div>
+  </div>
+</div>
+
+<section id="tour" class="alt">
+  <div class="wrap">
+    <p class="eyebrow">Полка в деле</p>
+    <h2>Как это выглядит</h2>
+    <p class="lead">Короткие записи настоящего интерфейса. Нажмите на видео, чтобы открыть его на весь экран.</p>
+    <div class="shots">
+      <div class="shot reveal">
+        <div><h3>Подборка ещё до регистрации</h3><p>Гость отмечает, что уже видел, и после трёх оценок получает рекомендации с пояснением, за что они подобраны. При регистрации всё переезжает в аккаунт.</p></div>
+        <figure class="screen"><div class="dots"><i></i><i></i><i></i><span>nashapolka.ru</span></div><video src="media/quickstart.mp4" poster="media/quickstart.jpg" muted loop playsinline preload="none" aria-label="Запись: гость отмечает понравившиеся фильмы и получает рекомендации"></video></figure>
+      </div>
+      <div class="shot reveal">
+        <div><h3>Оценил за секунду</h3><p>Отметьте фильм «Буду смотреть» или сразу поставьте оценку от 1 до 10: статус «Просмотрено» проставится сам. Рядом — рейтинги Кинопоиска, IMDb и TMDB.</p></div>
+        <figure class="screen"><div class="dots"><i></i><i></i><i></i><span>nashapolka.ru</span></div><video src="media/rate.mp4" poster="media/rate.jpg" muted loop playsinline preload="none" aria-label="Запись: фильм добавляют в список и ставят оценку"></video></figure>
+      </div>
+      <div class="shot reveal">
+        <div><h3>Собери свой тир-лист</h3><p>Перетаскивайте постеры по уровням от S до D, сохраняйте и делитесь с друзьями.</p></div>
+        <figure class="screen"><div class="dots"><i></i><i></i><i></i><span>nashapolka.ru</span></div><video src="media/tierlist.mp4" poster="media/tierlist.jpg" muted loop playsinline preload="none" aria-label="Запись: постеры перетаскивают по уровням тир-листа"></video></figure>
+      </div>
+      <div class="shot reveal">
+        <div><h3>Вся твоя полка</h3><p>Статистика, достижения и всё оценённое в одном месте: фильмы, сериалы и игры вперемешку.</p></div>
+        <figure class="screen"><div class="dots"><i></i><i></i><i></i><span>nashapolka.ru</span></div><video src="media/profile.mp4" poster="media/profile.jpg" muted loop playsinline preload="none" aria-label="Запись: профиль со статистикой и полкой оценок"></video></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="what">
+  <div class="wrap">
+    <p class="eyebrow">О проекте</p>
+    <h2>Что умеет Полка</h2>
+    <p class="lead">Задумывалась как удобная замена россыпи закладок и заметок: один аккаунт для всего, что смотришь и во что играешь.</p>
+    <div class="grid">
+      <div class="card"><span class="ico">🔍</span><h3>Умный поиск</h3><p>Находит по-русски, прощает опечатки и «ё/е», ранжирует выдачу и отсекает мусор. Игры и фильмы — в одном списке.</p></div>
+      <div class="card"><span class="ico">⭐</span><h3>Оценки и списки</h3><p>Оценки 1–10, статусы («буду смотреть», «просмотрено»), пользовательские папки с настройкой приватности.</p></div>
+      <div class="card"><span class="ico">✍️</span><h3>Обзоры и лента</h3><p>Текстовые обзоры, комментарии, лайки, упоминания <code>@пользователь</code>, лента событий друзей.</p></div>
+      <div class="card"><span class="ico">🏆</span><h3>Тир-листы и достижения</h3><p>Перетаскиваемые тир-листы, достижения, которые считаются из публичных данных профиля.</p></div>
+      <div class="card"><span class="ico">🎯</span><h3>Рекомендации</h3><p>Подборки по вашим оценкам: темы, жанры, режиссёры, вкусы друзей. Спорные варианты перепроверяет нейросеть.</p></div>
+      <div class="card"><span class="ico">🔑</span><h3>Вход в один клик</h3><p>Google, Discord, Steam или Telegram, а ещё обычная почта и пароль. Способы входа привязываются в настройках.</p></div>
+      <div class="card"><span class="ico">📥</span><h3>Импорт из Кинопоиска</h3><p>Перенос накопленных оценок скриптом: без ручного ввода сотен фильмов.</p></div>
+      <div class="card"><span class="ico">🛠️</span><h3>Поддержка и админка</h3><p>Обращения и жалобы, роли, баны, append-only журнал модерации, уведомления.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="integrations">
+  <div class="wrap">
+    <p class="eyebrow">Интеграции</p>
+    <h2>Данные из восьми источников</h2>
+    <p class="lead">Каждый источник — потенциальная точка отказа, поэтому все второстепенные сделаны необязательными: сбой убирает только свою часть страницы, а не весь сайт.</p>
+    <div class="int">
+      <div><b>TMDB</b><span>Фильмы и сериалы, постеры, трейлеры, описания.</span><em>основной каталог</em></div>
+      <div><b>RAWG</b><span>Каталог игр; знает только английские названия — запрос переводится автоматически.</span><em>игры</em></div>
+      <div><b>Steam</b><span>Вертикальные обложки игр, список игр, свежие релизы.</span><em>игры</em></div>
+      <div><b>DeepL</b><span>Перевод русских запросов и описаний для англоязычных источников.</span><em>перевод</em></div>
+      <div><b>Кинопоиск</b><span>Рейтинг из недокументированного эндпоинта + перенос оценок пользователя.</span><em>необязательно</em></div>
+      <div><b>Shikimori</b><span>Оценки аниме, которых нет в основных каталогах.</span><em>необязательно</em></div>
+      <div><b>Wikidata</b><span>Связка идентификаторов между базами для сопоставления рейтингов.</span><em>необязательно</em></div>
+      <div><b>YouTube</b><span>Скрывает закрытые трейлеры; если проверка не ответила — ролик остаётся.</span><em>необязательно</em></div>
+    </div>
+  </div>
+</section>
+
+<section id="architecture">
+  <div class="wrap">
+    <p class="eyebrow">Архитектура</p>
+    <h2>Как устроено приложение</h2>
+    <p class="lead">Два приложения и одна база. Фронтенд на Nuxt рендерит страницы на сервере, API на Bun и Hono разбит по доменам: у каждого свои роуты, сервис, модели и схемы. Долгие задачи уходят в фоновые очереди, чтобы человек их не ждал.</p>
+
+    <div class="flow">
+      <div class="node"><small>клиент</small><b>Браузер</b><span>гость или пользователь</span></div>
+      <div class="arr">→</div>
+      <div class="node"><small>вход</small><b>Caddy</b><span>HTTPS, раздача, релей картинок</span></div>
+      <div class="arr">→</div>
+      <div class="node"><small>фронтенд</small><b>Nuxt 4</b><span>SSR, Vue 3, composables</span></div>
+      <div class="arr">⇄</div>
+      <div class="node hl"><small>бэкенд</small><b>Bun · Hono</b><span>REST + OpenAPI<br>zod-схемы, сервисы</span></div>
+      <div class="arr">⇄</div>
+      <div class="node"><small>данные</small><b>MongoDB</b><span>всё состояние и кэш внешних API</span></div>
+    </div>
+
+    <div class="grid">
+      <div class="card"><h3>Вход через четыре сервиса</h3><p>Google и Telegram — OpenID Connect с PKCE, Discord — OAuth 2, Steam — OpenID 2.0. Все четыре спрятаны за одним интерфейсом <code>OAuthProvider</code>: новый сервис — это один объект. <code>state</code> одноразовый и живёт в базе 10 минут.</p></div>
+      <div class="card"><h3>Аккаунты без дыр</h3><p>Почта принимается, только если сервис её подтвердил. Если на этот адрес уже есть аккаунт с неподтверждённой почтой, его пароль стирается и все сессии завершаются: его мог завести посторонний. Последний способ входа отвязать нельзя.</p></div>
+      <div class="card"><h3>ИИ проверяет аватарки</h3><p>Фото сохраняется сразу, а нейросеть на Groq смотрит его в фоне. Запрещённое удаляется, владелец получает уведомление. Уходит только картинка 256 px, без имени и почты. Очередь переживает перезапуск: отметка о непроверенном фото лежит в базе.</p></div>
+      <div class="card"><h3>ИИ отбирает рекомендации</h3><p>Правила предлагают кандидатов, а модель на Groq отсеивает совпавшие по жанру, но не по духу. Страница ответа не ждёт: берёт его из кэша или строит ряд по правилам. Кончился бесплатный лимит у одной модели — спрашивается вторая.</p></div>
+      <div class="card"><h3>Гостевой режим</h3><p>Поиск и страницы тайтлов открыты без аккаунта. Оценки гостя хранятся в браузере и применяются после регистрации. При этом гость не может заставить сервер тратить квоты внешних API на что-то новое.</p></div>
+      <div class="card"><h3>Без ИИ тоже работает</h3><p>Ключей Groq или входа через сервис нет — соответствующая кнопка скрыта, а рекомендации строятся по правилам. Локально проект поднимается с минимальным набором переменных окружения.</p></div>
+    </div>
+
+    <div class="login">
+      <div><h3>Так выглядит вход</h3><p>Кнопка сервиса появляется, только когда на сервере заданы его ключи: фронтенд спрашивает список доступных способов у API.</p></div>
+      <img src="media/login.jpg" width="608" height="668" loading="lazy" alt="Форма входа с кнопками Google, Discord, Steam и Telegram">
+    </div>
+  </div>
+</section>
+
+<section id="proxy" class="alt">
+  <div class="wrap">
+    <p class="eyebrow">Сеть</p>
+    <h2>Два сервера: как достать API, закрытые для России</h2>
+    <p class="lead">TMDB, RAWG, DeepL и Groq не отвечают с российских адресов, а сайт хостится в России. Вместо платных «обходных» API — своя прослойка из двух серверов: данные ходят через зарубежную точку, а наружу при этом торчит только основной сайт.</p>
+
+    <div class="flow">
+      <div class="node"><small>браузер</small><b>Пользователь</b><span>открывает только ваш домен</span></div>
+      <div class="arr">→</div>
+      <div class="node hl"><small>сервер 1 · Россия</small><b>Сайт</b><span>Caddy · Nuxt · API · MongoDB<br>открыты порты 80 и 443</span></div>
+      <div class="arr tun">⇄<br><small>SSH-туннель</small></div>
+      <div class="node"><small>сервер 2 · за границей</small><b>Прокси</b><span>tinyproxy на 127.0.0.1<br>белый список хостов</span></div>
+      <div class="arr">→</div>
+      <div class="node"><small>внешние API</small><b>TMDB · RAWG · DeepL · Groq</b><span>видят обычный зарубежный клиент</span></div>
+    </div>
+
+    <div class="grid">
+      <div class="card"><h3>Данные: бэкенд → туннель → прокси</h3><p>Каждый запрос к закрытым API на бэкенде идёт через общую обвязку <code>viaProxy</code>. Отдельный контейнер <code>tunnel</code> держит SSH-порт-форвард до зарубежного сервера, и только контейнеры проекта могут им пользоваться. Прокси не торчит в интернет: он слушает лишь <code>127.0.0.1</code>.</p></div>
+      <div class="card"><h3>Картинки: Caddy-релей на домене сайта</h3><p>Браузер пользователя тоже не может открыть <code>image.tmdb.org</code>. Поэтому постеры отдаются с домена сайта по <code>/img/tmdb/…</code>, а Caddy сам скачивает их через туннель. Пользователь видит один хост, а не десяток внешних CDN.</p></div>
+      <div class="card"><h3>Безопасность прослойки</h3><p>Прокси пропускает только перечисленные хосты (<code>FilterDefaultDeny</code>) и только порт 443. SSH-ключ ограничен: <code>restrict</code>, разрешён единственный форвард на <code>127.0.0.1:8888</code> и только с IP основного сервера. Релей вырезает куки, авторизацию и Referer пользователя и запрещает файлу исполнять скрипты на домене сайта.</p></div>
+      <div class="card"><h3>Устойчивость</h3><p>Туннель сам переподнимается (<code>ServerAliveInterval</code>, перезапуск контейнера). Если YouTube через прокси не ответил, трейлер просто остаётся — деградирует одна функция, а не страница. Адрес прокси — одна переменная окружения: без неё всё работает напрямую, например в локальной разработке.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="decisions">
+  <div class="wrap">
+    <p class="eyebrow">Инженерные решения</p>
+    <h2>Что сделано не «лишь бы работало»</h2>
+    <p class="lead">Реальные ограничения, с которыми столкнулся проект, и как они решены.</p>
+    <div class="dec">
+      <article><div class="n">01</div><div>
+        <h3>Прод в России, а внешние API — нет</h3>
+        <p>TMDB, RAWG и DeepL недоступны с российских адресов. Решено прокси-туннелем на втором сервере: бэкенд ходит к ним через общую обвязку, а картинки на фронте отдаются через прокси-хелперы. В базе лежат оригинальные адреса, а подстановка прокси происходит только при показе — менять инфраструктуру можно без миграции данных.</p></div></article>
+
+      <article><div class="n">02</div><div>
+        <h3>Собственный поиск вместо «как отдаёт TMDB»</h3>
+        <p>Поиск TMDB требует все слова целиком, не прощает опечаток и считает «ё» и «е» разными буквами. Решено индексом названий в памяти (еженедельное и ежесуточное обновление), запасными запросами по основам слов и своим алгоритмом ранжирования с примерами прямо в комментариях и покрытием тестами.</p>
+        <p><b>Результат:</b> опечатка и недописанное слово находят нужный тайтл, а игры не тормозят общую выдачу — медленные источники ждут по таймауту и догружаются в кэш.</p></div></article>
+
+      <article><div class="n">03</div><div>
+        <h3>Кэш в Mongo с версионированием и «stale-while-revalidate»</h3>
+        <p>Ответы внешних API кэшируются в самой базе, ключи несут версию (<code>tmdb:v1:…</code>) — при изменении формы данных версия повышается, а старое отмирает само. Просроченные ответы отдаются мгновенно, пока в фоне берётся свежий: пользователь не ждёт, лимиты внешних API не горят.</p></div></article>
+
+      <article><div class="n">04</div><div>
+        <h3>Безопасность по умолчанию</h3>
+        <p>Все <code>/api/*</code> закрыты, кроме явного белого списка. Токена мало: на каждый запрос сверяются пользователь, версия токена, бан и сессия в базе. Роль берётся из базы, а не из токена. Чужое приватное отвечает <b>404, а не 403</b>, чтобы не выдавать факт существования. Rate limit, проверка сигнатуры загружаемых картинок, а прод не запустится с небезопасными настройками.</p></div></article>
+
+      <article><div class="n">05</div><div>
+        <h3>Картинки: никаких оригиналов</h3>
+        <p>Загрузки проверяются по сигнатуре файла и сжимаются в WebP (аватары — 512 px, скриншоты — 2560 px). Внешние постеры отдаются с CDN нужного размера, а не оригиналами на десятки мегабайт. Скрипт пересжатия исправил уже накопленные огромные RAWG-картинки.</p></div></article>
+
+      <article><div class="n">06</div><div>
+        <h3>Адаптивность как правило, а не как доработка</h3>
+        <p>Одна утилита ширины колонки, размеры в rem, а на 2K и 4K растёт корневой размер шрифта. Горизонтальные ленты на телефоне, container queries для компонентов, зависящих от ширины карточки. Правила проверяются отдельным e2e-набором.</p></div></article>
+
+      <article><div class="n">07</div><div>
+        <h3>Типизированный API и русские ошибки</h3>
+        <p>Роуты описываются через zod-схемы и автоматически дают OpenAPI/Swagger. Любая ошибка — единый формат <code>{ message }</code> с понятным русским текстом, который фронт показывает как есть. 401 корректно разлогинивает, а неверный пароль намеренно отдаёт 400, чтобы не выбрасывать пользователя из сессии.</p></div></article>
+
+      <article><div class="n">08</div><div>
+        <h3>Выкладка и эксплуатация</h3>
+        <p>Весь сайт — один <code>docker compose</code>: MongoDB, API, Nuxt SSR и Caddy, который сам получает HTTPS-сертификат. Наружу открыты только 80 и 443. Ежедневные бэкапы по cron, скрипт выкладки одной командой и письменный порядок обновления.</p></div></article>
+
+      <article><div class="n">09</div><div>
+        <h3>Тесты на реальной базе</h3>
+        <p>Бэкенд тестируется на настоящей MongoDB с замоканными внешними API — то есть проверяется настоящая логика запросов и индексов, а не заглушки. Сверху — Vitest на фронте и Playwright для сквозных сценариев: регистрация, поиск, папки, импорт, админка, адаптив.</p></div></article>
+    </div>
+  </div>
+</section>
+
+<section id="stack" class="alt">
+  <div class="wrap">
+    <p class="eyebrow">Технологии</p>
+    <h2>Стек</h2>
+    <div class="stack">
+      <div class="card"><h3>Фронтенд</h3><ul><li>Nuxt 4 (SSR), Vue 3, TypeScript</li><li>Tailwind CSS 4, дизайн-токены из Figma</li><li>Composables для списков, ленты, API</li><li>Vitest · Playwright · ESLint</li></ul></div>
+      <div class="card"><h3>Бэкенд</h3><ul><li>Bun + Hono, <code>@hono/zod-openapi</code></li><li>MongoDB + Mongoose</li><li>OAuth: Google, Discord, Steam, Telegram</li><li>Groq (LLM): модерация и рекомендации</li><li>sharp (WebP), nodemailer</li><li>bun test на реальной базе</li></ul></div>
+      <div class="card"><h3>Инфраструктура</h3><ul><li>Docker Compose, Caddy (авто-HTTPS)</li><li>VPS + прокси-туннель на втором сервере</li><li>Бэкапы по cron, скрипт выкладки</li><li>Документация: деплой, обновление, база знаний</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>Посмотрите, как это работает</h2>
+    <p class="lead">Сайт развёрнут и открыт. Зарегистрируйтесь, поищите любимый фильм или игру и поставьте первую оценку. О любом из решений выше можно рассказать подробнее.</p>
+    <div class="cta"><a class="btn btn-primary" href="https://nashapolka.ru" target="_blank" rel="noopener">Открыть nashapolka.ru →</a></div>
+  </div>
+</section>
+
+<script>
+document.documentElement.classList.add("js");
+
+// recordings play only while on screen; with reduced motion the visitor starts them
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const player = new IntersectionObserver((entries) => entries.forEach((e) => {
+  if (e.isIntersecting && !calm) e.target.play().catch(() => (e.target.controls = true));
+  else e.target.pause();
+}), { threshold: .35 });
+document.querySelectorAll("video").forEach((v) => {
+  if (calm) v.controls = true;
+  v.onclick = () => (v.requestFullscreen ? v.requestFullscreen() : v.webkitEnterFullscreen?.());
+  player.observe(v);
+});
+
+// scroll reveal
+document.querySelectorAll(".card, .int > div, .dec article, .stat, .node").forEach((el) => el.classList.add("reveal"));
+const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add("in");
+  io.unobserve(e.target);
+}), { threshold: .2 });
+document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+</script>
+</body>
+</html>
