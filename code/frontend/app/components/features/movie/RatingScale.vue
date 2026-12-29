@@ -1,5 +1,10 @@
 <script setup lang="ts">
-const props = defineProps<{ value: number | null; disabled?: boolean }>();
+const props = defineProps<{
+  value: number | null;
+  disabled?: boolean;
+  /** Always two rows, 1–5 and 6–10 (a narrow card); otherwise only a narrow touch screen gets them. */
+  stacked?: boolean;
+}>();
 const emit = defineEmits<{
   select: [rate: number];
   /** The score under the held pointer while it is dragged along the scale; null when the drag ends. */
@@ -20,15 +25,16 @@ const RIBBON_CLASSES = {
   top: "rating-top-fill",
 } as const;
 const ribbon = computed(() => RIBBON_CLASSES[ratingTone(highlighted.value)]);
-/** On a narrow touch screen there is no ribbon: every number up to the chosen one is filled by itself. */
-const TILE_CLASSES = {
-  none: "",
-  low: "pointer-coarse:@max-md/scale:bg-[#8a4450]",
-  mid: "pointer-coarse:@max-md/scale:bg-[#8a6a2e]",
-  high: "pointer-coarse:@max-md/scale:bg-[#35734a]",
-  top: "pointer-coarse:@max-md/scale:rating-top-fill",
-} as const;
-const tile = computed(() => TILE_CLASSES[ratingTone(highlighted.value)]);
+/**
+ * On a narrow touch screen (or when `stacked`) the numbers go in two rows, 1–5 and 6–10, and each row has its own
+ * ribbon of the same kind as the wide scale. The ribbon of a row covers the numbers of that row up to the chosen one.
+ */
+const STACK_GAP = "0.25rem";
+const rowFill = (row: 0 | 1) => Math.min(Math.max(highlighted.value - row * 5, 0), 5);
+const rowWidth = (row: 0 | 1) => {
+  const n = rowFill(row);
+  return `calc((100% - 4 * ${STACK_GAP}) * ${n / 5} + ${Math.max(n - 1, 0)} * ${STACK_GAP})`;
+};
 
 /** A finger cannot hover over "press again to take it away": the page gives touch screens a button for that. */
 const isTouchScreen = ref(false);
@@ -133,8 +139,8 @@ function pick(rate: number) {
     role="radiogroup"
     aria-label="Ваша оценка"
     :class="[
-      '@container relative isolate flex touch-manipulation items-center justify-between rounded-full bg-field px-2 py-1 select-none',
-      'pointer-coarse:@max-md/scale:grid pointer-coarse:@max-md/scale:grid-cols-5 pointer-coarse:@max-md/scale:gap-1 pointer-coarse:@max-md/scale:rounded-2xl pointer-coarse:@max-md/scale:p-1',
+      '@container relative isolate flex touch-pan-y items-center justify-between rounded-full bg-field px-2 py-1 select-none',
+      props.stacked ? 'grid! grid-cols-5 gap-1 rounded-2xl! p-1!' : 'pointer-coarse:@max-md/scale:grid pointer-coarse:@max-md/scale:grid-cols-5 pointer-coarse:@max-md/scale:gap-1 pointer-coarse:@max-md/scale:rounded-2xl pointer-coarse:@max-md/scale:p-1',
       dragged !== null && 'cursor-grabbing *:cursor-grabbing',
     ]"
     @mouseleave="dragged === null && (hovered = null)"
@@ -150,7 +156,8 @@ function pick(rate: number) {
     <span
       data-testid="rating-ribbon"
       :class="[
-        'pointer-events-none absolute inset-y-1 left-2 -z-10 overflow-hidden rounded-full transition-[width,opacity] duration-300 ease-soft [--dot:min(2rem,10cqw)] pointer-coarse:@max-md/scale:hidden',
+        'pointer-events-none absolute inset-y-1 left-2 -z-10 overflow-hidden rounded-full transition-[width,opacity] duration-300 ease-soft [--dot:min(2rem,10cqw)]',
+        props.stacked ? 'hidden' : 'pointer-coarse:@max-md/scale:hidden',
         ribbon,
         !highlighted ? 'opacity-0' : !props.value && dragged === null && 'opacity-60',
       ]"
@@ -164,6 +171,24 @@ function pick(rate: number) {
         class="absolute inset-y-0 left-0 w-1/4 -translate-x-full animate-[glint_0.9s_ease-in-out_0.2s_forwards] bg-linear-to-r from-transparent via-white/25 to-transparent motion-reduce:hidden"
       />
     </span>
+    <!-- Two rows: one ribbon for each, under the numbers. -->
+    <span
+      :class="['pointer-events-none absolute inset-1 -z-10 hidden', props.stacked ? 'block!' : 'pointer-coarse:@max-md/scale:block']"
+      aria-hidden="true"
+    >
+      <span
+        v-for="row in ([0, 1] as const)"
+        :key="row"
+        :class="['absolute left-0 h-11 overflow-hidden rounded-full transition-[width,opacity] duration-300 ease-soft', row === 0 ? 'top-0' : 'bottom-0', ribbon, !rowFill(row) && 'opacity-0', rowFill(row) && !props.value && dragged === null && 'opacity-60']"
+        :style="{ width: rowWidth(row) }"
+      >
+        <span
+          v-if="props.value && rowFill(row)"
+          :key="props.value"
+          class="absolute inset-y-0 left-0 w-1/4 -translate-x-full animate-[glint_0.9s_ease-in-out_0.2s_forwards] bg-linear-to-r from-transparent via-white/25 to-transparent motion-reduce:hidden"
+        />
+      </span>
+    </span>
     <button
       v-for="rate in RATES"
       :key="rate"
@@ -173,8 +198,9 @@ function pick(rate: number) {
       :aria-label="label(rate)"
       :disabled="props.disabled"
       :class="[
-        'h-8 w-[min(2rem,10cqw)] cursor-pointer rounded-full text-sm font-semibold transition-colors duration-200 disabled:cursor-wait pointer-coarse:h-11 pointer-coarse:@max-md/scale:w-full pointer-coarse:@max-md/scale:rounded-xl',
-        rate <= highlighted ? ['text-white', tile] : 'text-white/80 hover:text-white pointer-coarse:@max-md/scale:bg-white/5',
+        'h-8 w-[min(2rem,10cqw)] cursor-pointer rounded-full text-sm font-semibold transition-colors duration-200 disabled:cursor-wait pointer-coarse:h-11',
+        props.stacked ? 'h-11! w-full!' : 'pointer-coarse:@max-md/scale:w-full',
+        rate <= highlighted ? 'text-white' : 'text-white/80 hover:text-white',
         picked === rate && props.value === rate && 'animate-pop',
       ]"
       @mouseenter="hovered = rate"

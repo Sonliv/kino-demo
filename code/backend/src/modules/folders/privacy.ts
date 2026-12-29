@@ -1,5 +1,5 @@
-import { HttpError } from "../../lib";
-import type { Visibility } from "./folders.models";
+import { HttpError } from "../../common/errors/http-error.js";
+import type { Visibility } from "./schemas/folder.schema.js";
 
 /**
  * The one place that decides who may see something. Every read of private-able data goes through here,
